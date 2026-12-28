@@ -10,7 +10,7 @@ env:
 
 vars:
   BACKEND_VERSION: '{{.BACKEND_VERSION | default "0.1.0"}}'
-  BACKEND_IMAGE: '{{.BACKEND_IMAGE | default "backend"}}'
+  BACKEND_IMAGE: '{{.BACKEND_IMAGE | default "go-buildinfo"}}'
   COMMIT:
     sh: git rev-parse --short HEAD 2>/dev/null || echo "none"
   BUILD_DATE:
