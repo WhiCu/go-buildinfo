@@ -1,0 +1,15 @@
+## v0.1.0 (2026-12-29)
+
+### Feat
+
+- added new path
+- init project
+
+### Fix
+
+- **docker**: deleted '.' in go build
+- golangci-lint
+
+### Refactor
+
+- **taskfile**: updated vars
