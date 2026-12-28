@@ -1,0 +1,137 @@
+version: '3'
+
+silent: false
+
+env:
+  PATH_EXE: ./bin
+  PATH_MAIN: ./cmd
+  APP_LOGGER_LEVEL: "debug"
+  CONFIG_DIR: ./config
+
+vars:
+  BACKEND_VERSION: '{{.BACKEND_VERSION | default "0.1.0"}}'
+  BACKEND_IMAGE: '{{.BACKEND_IMAGE | default "backend"}}'
+
+dotenv:
+  - .env
+  - '{{.CONFIG_DIR}}/.env'
+
+tasks:
+
+# ── Init ──────────────────────────────────────────────────────────────────────
+
+  init:
+    desc: Set up everything needed to start working on the project
+    cmds:
+      - task: init:hooks
+      - go mod tidy
+      - echo "init done"
+
+  init:hooks:
+    desc: Install git hooks (lefthook)
+    cmds:
+      - lefthook install
+
+# ── Build ─────────────────────────────────────────────────────────────────────
+  build:
+    desc: Build main binary
+    cmds:
+      - go build -o {{.PATH_EXE}}/main.exe {{.PATH_MAIN}}
+
+# ── Generate ──────────────────────────────────────────────────────────────────
+
+  generate:
+    desc: Generate code
+    cmds:
+      - task: generate:go
+  
+  generate:go:
+    desc: Generate Go
+    cmds:
+      - go generate ./...
+
+# ── Lint ──────────────────────────────────────────────────────────────────────
+
+  lint:
+    desc: Run golangci-lint
+    cmds:
+      - golangci-lint run
+
+  lint:fix:
+    desc: Run golangci-lint and auto-fix what it can
+    cmds:
+      - golangci-lint run --fix
+
+  lint:vuln:
+    desc: Scan dependencies for known vulnerabilities
+    cmds:
+      - govulncheck ./...
+
+# ── Test ──────────────────────────────────────────────────────────────────────
+
+  test:
+    desc: Test all
+    env:
+      CGO_ENABLED: 1
+    cmds:
+      - go test -v --race ./...
+
+# ── Run ───────────────────────────────────────────────────────────────────────
+
+  run:
+    desc: Run main binary
+    env:
+      APP_STORAGE_HOST: postgres
+      APP_TELEMETRY_EXPORTER_CONN_ENDPOINT: otel-collector:4317
+    cmds:
+      - go run {{.PATH_MAIN}}
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+
+  docker:build:
+    desc: Build all Docker images
+    cmds:
+      - docker build
+        --build-arg SERVICE_NAME={{.BACKEND_IMAGE}}
+        --build-arg VERSION={{.BACKEND_VERSION}}
+        -t {{.BACKEND_IMAGE}}:{{.BACKEND_VERSION}} 
+        .
+
+  docker:up:
+    desc: Start full stack
+    cmds:
+      - docker run -d --rm --name backend -p 8080:8080 {{.BACKEND_IMAGE}}:{{.BACKEND_VERSION}}
+
+  docker:up:logs:
+    desc: Start full stack
+    cmds:
+      - task: docker:up
+      - task: docker:logs
+
+  docker:build:up:
+    desc: Build all Docker images and start full stack
+    cmds:
+      - task: docker:build
+      - task: docker:up
+
+  docker:build:up:logs:
+    desc: Build all Docker images and start full stack and follow logs
+    cmds:
+      - task: docker:build
+      - task: docker:up
+      - task: docker:logs
+
+  docker:down:
+    desc: Stop full stack
+    cmds:
+      - docker compose down
+
+  docker:down:v:
+    desc: Stop full stack with volumes
+    cmds:
+      - docker compose down -v
+  
+  docker:logs:
+    desc: Show logs
+    cmds:
+      - docker compose logs -f
