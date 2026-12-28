@@ -11,6 +11,10 @@ env:
 vars:
   BACKEND_VERSION: '{{.BACKEND_VERSION | default "0.1.0"}}'
   BACKEND_IMAGE: '{{.BACKEND_IMAGE | default "backend"}}'
+  COMMIT:
+    sh: git rev-parse --short HEAD 2>/dev/null || echo "none"
+  BUILD_DATE:
+    sh: date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo "unknown"
 
 dotenv:
   - .env
@@ -89,12 +93,15 @@ tasks:
 # ── Docker ────────────────────────────────────────────────────────────────────
 
   docker:build:
-    desc: Build all Docker images
+    desc: Build Docker image with build metadata
     cmds:
-      - docker build
+      - >
+        docker build
         --build-arg SERVICE_NAME={{.BACKEND_IMAGE}}
         --build-arg VERSION={{.BACKEND_VERSION}}
-        -t {{.BACKEND_IMAGE}}:{{.BACKEND_VERSION}} 
+        --build-arg COMMIT={{.COMMIT}}
+        --build-arg BUILD_DATE={{.BUILD_DATE}}
+        -t {{.BACKEND_IMAGE}}:{{.BACKEND_VERSION}}
         .
 
   docker:up:
