@@ -1,4 +1,3 @@
-
 package main
 
 import (
@@ -49,7 +48,7 @@ func cmdRun() error {
 				Sources: cli.EnvVars("CFG_VIEW"),
 			},
 		},
-		Action: func(ctx context.Context, cmd *cli.Command) error {
+		Action: func(ctx context.Context, _ *cli.Command) error {
 			return runHTTP(ctx)
 		},
 	}
@@ -82,7 +81,7 @@ func runHTTP(ctx context.Context) error {
 		log.Println("Shutting down HTTP server")
 
 		shutdownCtx, cancel := context.WithTimeout(
-			context.Background(),
+			context.WithoutCancel(ctx),
 			10*time.Second,
 		)
 		defer cancel()

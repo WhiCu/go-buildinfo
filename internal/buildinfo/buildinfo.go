@@ -19,6 +19,15 @@ type Info struct {
 }
 
 func Collect() Info {
+	buildInfo, ok := debug.ReadBuildInfo()
+	if !ok {
+		buildInfo = nil
+	}
+
+	return collectFromBuildInfo(buildInfo)
+}
+
+func collectFromBuildInfo(buildInfo *debug.BuildInfo) Info {
 	info := Info{
 		ServiceName: ServiceName,
 		Version:     Version,
@@ -26,10 +35,10 @@ func Collect() Info {
 		BuildDate:   BuildDate,
 	}
 
-	if bi, ok := debug.ReadBuildInfo(); ok {
-		info.GoVersion = bi.GoVersion
+	if buildInfo != nil {
+		info.GoVersion = buildInfo.GoVersion
 
-		for _, s := range bi.Settings {
+		for _, s := range buildInfo.Settings {
 			switch s.Key {
 			case "vcs.revision":
 				if info.Commit == "none" {

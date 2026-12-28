@@ -19,36 +19,36 @@ func newRouter() http.Handler {
 		})
 	})
 
-	router.Get("/", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, info)
+	router.Get("/", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, info)
 	})
 
-	router.Get("/version", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{
+	router.Get("/version", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]string{
 			"version": info.Version,
 		})
 	})
 
-	router.Get("/commit", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{
+	router.Get("/commit", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]string{
 			"commit": info.Commit,
 		})
 	})
 
-	router.Get("/build-date", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{
+	router.Get("/build-date", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]string{
 			"build_date": info.BuildDate,
 		})
 	})
 
-	router.Get("/go/version", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{
+	router.Get("/go/version", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]string{
 			"go_version": info.GoVersion,
 		})
 	})
 
-	router.Get("/vcs/modified", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]bool{
+	router.Get("/vcs/modified", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]bool{
 			"vcs_modified": info.VCSModified,
 		})
 	})
@@ -56,9 +56,8 @@ func newRouter() http.Handler {
 	return router
 }
 
-func writeJSON(w http.ResponseWriter, status int, value any) {
+func writeJSON(w http.ResponseWriter, value any) {
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
 
 	if err := json.NewEncoder(w).Encode(value); err != nil {
 		http.Error(w, "failed to encode response", http.StatusInternalServerError)
