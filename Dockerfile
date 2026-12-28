@@ -29,7 +29,7 @@ RUN CGO_ENABLED=0 go build \
         -X github.com/whicu/buildinfo/internal/buildinfo.Commit=${COMMIT} \
         -X github.com/whicu/buildinfo/internal/buildinfo.BuildDate=${BUILD_DATE} \
     " \
-    -o ./out/main ./cmd
+    -o /out/main ./cmd
 
 # Runtime
 FROM gcr.io/distroless/static-debian12:nonroot AS runtime
