@@ -1,5 +1,5 @@
 # Build arguments
-ARG SERVICE_NAME=backend
+ARG SERVICE_NAME=go-buildinfo
 ARG VERSION=dev
 ARG COMMIT=none
 ARG BUILD_DATE=unknown
@@ -14,9 +14,6 @@ ARG BUILD_DATE
 
 WORKDIR /src
 
-RUN apk add --no-cache git
-
-COPY .git .git
 COPY go.mod go.sum ./
 RUN go mod download
 
@@ -24,7 +21,6 @@ COPY cmd cmd
 COPY internal internal
 
 RUN CGO_ENABLED=0 go build \
-    -buildvcs=true \
     -trimpath \
     -ldflags=" \
         -s -w \
@@ -33,7 +29,7 @@ RUN CGO_ENABLED=0 go build \
         -X github.com/whicu/buildinfo/internal/buildinfo.Commit=${COMMIT} \
         -X github.com/whicu/buildinfo/internal/buildinfo.BuildDate=${BUILD_DATE} \
     " \
-    -o ./bin/main ./cmd
+    -o ./out/main ./cmd
 
 # Runtime
 FROM gcr.io/distroless/static-debian12:nonroot AS runtime
@@ -48,10 +44,10 @@ LABEL org.opencontainers.image.title="${SERVICE_NAME}" \
       org.opencontainers.image.revision="${COMMIT}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 
-WORKDIR /src
+WORKDIR /app
 
-COPY --from=builder /src/bin/ /src/bin/
+COPY --from=builder --chown=nonroot:nonroot /out/main ./main
 
 EXPOSE 8080
 
-ENTRYPOINT ["/src/bin/main"]
+ENTRYPOINT ["/app/main"]
