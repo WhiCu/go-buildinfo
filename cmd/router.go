@@ -53,6 +53,10 @@ func newRouter() http.Handler {
 		})
 	})
 
+	router.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+
 	return router
 }
 
