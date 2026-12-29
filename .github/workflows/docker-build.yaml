@@ -6,7 +6,7 @@ on:
       DOCKERHUB_TOKEN:
         required: true
     inputs:
-      service_name:
+      SERVICE_NAME:
         type: string
         required: false
         default: go-buildinfo
