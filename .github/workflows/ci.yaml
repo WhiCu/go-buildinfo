@@ -75,7 +75,7 @@ jobs:
         run: govulncheck ./...
 
   docker-build:
-    name: Build and publish Docker image
+    name: Docker image
 
     needs:
       - lint
@@ -124,3 +124,41 @@ jobs:
             --restart unless-stopped \
             -p 8080:8080 \
             "$IMAGE:$TAG"
+
+  
+  notify:
+    name: Notify
+
+    needs:
+      - lint
+      - test
+      - vuln
+      - docker-build
+      - deploy
+
+    if: always()
+
+    uses: ./.github/workflows/notify.yaml
+
+    with:
+      status: >-
+        ${{ contains(needs.*.result, 'failure') && 'FAILED' ||
+            contains(needs.*.result, 'cancelled') && 'CANCELLED' ||
+            'SUCCESS' }}
+
+      results: >-
+        ${{ format('lint={0}, test={1}, vuln={2}, docker-build={3}, deploy={4}',
+            needs.lint.result,
+            needs.test.result,
+            needs.vuln.result,
+            needs.docker-build.result,
+            needs.deploy.result) }}
+
+      image_name: ${{ vars.DOCKERHUB_USERNAME }}/buildinfo
+
+      image_tag: >-
+        ${{ needs.docker-build.result == 'success' && format('sha-{0}', github.sha) || 'not-published' }}
+
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

@@ -1,0 +1,74 @@
+
+name: Reusable Notify
+
+on:
+  workflow_call:
+    inputs:
+      status:
+        description: Overall pipeline status
+        required: true
+        type: string
+
+      results:
+        description: Individual job results
+        required: true
+        type: string
+
+      image_name:
+        description: Docker image name
+        required: true
+        type: string
+
+      image_tag:
+        description: Docker image tag
+        required: true
+        type: string
+
+    secrets:
+      TELEGRAM_BOT_TOKEN:
+        required: true
+      TELEGRAM_CHAT_ID:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    name: Send notification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Send Telegram notification
+        uses: appleboy/telegram-action@v1
+        continue-on-error: true
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          format: markdown
+          message: |
+            *${{ inputs.status }}* — `${{ github.repository }}`
+
+            *Branch:* `${{ github.ref_name }}`
+            *Commit:* `${{ github.sha }}`
+
+            *Image:* `${{ inputs.image_name }}:${{ inputs.image_tag }}`
+
+            *Jobs:* `${{ inputs.results }}`
+
+            [Open workflow](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+
+      - name: Write summary
+        env:
+          STATUS: ${{ inputs.status }}
+          RESULTS: ${{ inputs.results }}
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          {
+            echo "## Pipeline notification"
+            echo "- Status: **$STATUS**"
+            echo "- Image: \`$IMAGE_NAME:$IMAGE_TAG\`"
+            echo "- Jobs: \`$RESULTS\`"
+            echo "- [Workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          } >> "$GITHUB_STEP_SUMMARY"
