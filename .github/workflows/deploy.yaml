@@ -1,0 +1,53 @@
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      IMAGE_NAME:
+        description: Docker image name
+        type: string
+        required: true
+
+      IMAGE_TAG:
+        description: Docker image tag
+        type: string
+        required: true
+
+      DOCKERHUB_USERNAME:
+        description: Docker Hub username
+        type: string
+        required: true
+
+      HOST_PORT:
+        description: Host port
+        type: string
+        required: false
+        default: "8080"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy container
+    runs-on: [self-hosted, linux, deploy]
+
+    env:
+      IMAGE: ${{ inputs.IMAGE_NAME }}
+      TAG: ${{ inputs.IMAGE_TAG }}
+      USERNAME: ${{ inputs.DOCKERHUB_USERNAME }}
+      HOST_PORT: ${{ inputs.HOST_PORT }}
+
+    steps:
+      - name: Pull Docker image
+        run: docker pull "$USERNAME/$IMAGE:$TAG"
+
+      - name: Replace running container
+        run: |
+          docker rm -f "$IMAGE" || true
+
+          docker run -d \
+            --name "$IMAGE" \
+            --restart unless-stopped \
+            -p "$HOST_PORT:8080" \
+            "$USERNAME/$IMAGE:$TAG"

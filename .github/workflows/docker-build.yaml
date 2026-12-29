@@ -6,10 +6,10 @@ on:
       DOCKERHUB_TOKEN:
         required: true
     inputs:
-      SERVICE_NAME:
+      IMAGE_NAME:
         type: string
         required: false
-        default: go-buildinfo
+        default: buildinfo
 
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ vars.DOCKERHUB_USERNAME }}/buildinfo
+          images: ${{ vars.DOCKERHUB_USERNAME }}/${{ inputs.IMAGE_NAME }}
           tags: |
             type=ref,event=branch
             type=ref,event=tag
@@ -54,7 +54,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            SERVICE_NAME=${{ inputs.SERVICE_NAME }}
+            SERVICE_NAME=${{ inputs.IMAGE_NAME }}
             VERSION=${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
             COMMIT=${{ github.sha }}
             BUILD_DATE=${{ steps.build-meta.outputs.build_date }}

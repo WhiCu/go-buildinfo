@@ -31,6 +31,7 @@ jobs:
         with:
           version: v2.16.0
 
+          
   test:
     name: Test
     runs-on: ubuntu-latest
@@ -54,6 +55,7 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage.out
 
+
   vuln:
     name: Vulnerability check
     runs-on: ubuntu-latest
@@ -74,6 +76,7 @@ jobs:
       - name: Check vulnerabilities
         run: govulncheck ./...
 
+
   docker-build:
     name: Docker image
 
@@ -92,38 +95,27 @@ jobs:
     uses: ./.github/workflows/docker-build.yaml
 
     with:
-      service_name: ${{ vars.SERVICE_NAME }}
+      IMAGE_NAME: ${{ vars.SERVICE_NAME }}
 
     secrets:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
+
   deploy:
     name: Deploy
-    runs-on: [self-hosted, linux, deploy]
 
     needs: docker-build
-
-    env:
-      IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/buildinfo
-      TAG: sha-${{ github.sha }}
 
     if: >-
       github.event_name == 'push' &&
       github.ref_name == github.event.repository.default_branch
 
-    steps:
-      - name: Pull Docker image
-        run: docker pull "$IMAGE:$TAG"
+    uses: ./.github/workflows/deploy.yaml
 
-      - name: Replace running container
-        run: |
-          docker rm -f buildinfo || true
-
-          docker run -d \
-            --name buildinfo \
-            --restart unless-stopped \
-            -p 8080:8080 \
-            "$IMAGE:$TAG"
+    with:
+      IMAGE_NAME: ${{ vars.SERVICE_NAME }}
+      IMAGE_TAG: ${{ format('sha-{0}', github.sha) }}
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
 
   
   notify:
@@ -154,7 +146,7 @@ jobs:
             needs.docker-build.result,
             needs.deploy.result) }}
 
-      image_name: ${{ vars.DOCKERHUB_USERNAME }}/buildinfo
+      image_name: ${{ vars.DOCKERHUB_USERNAME }}/${{ vars.SERVICE_NAME }}
 
       image_tag: >-
         ${{ needs.docker-build.result == 'success' && format('sha-{0}', github.sha) || 'not-published' }}
