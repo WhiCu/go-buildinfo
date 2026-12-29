@@ -11,9 +11,6 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  SERVICE_NAME: go-buildinfo
-
 jobs:
   lint:
     name: Lint
@@ -77,51 +74,53 @@ jobs:
       - name: Check vulnerabilities
         run: govulncheck ./...
 
-  build:
-    name: Build
-    runs-on: ubuntu-latest
+  docker-build:
+    name: Build and publish Docker image
 
     needs:
       - lint
       - test
       - vuln
 
+    if: >-
+      github.event_name == 'push' &&
+      (
+        github.ref_name == github.event.repository.default_branch ||
+        (github.ref_type == 'tag' && startsWith(github.ref_name, 'v'))
+      )
+
+    uses: ./.github/workflows/docker-build.yaml
+
+    with:
+      service_name: ${{ vars.SERVICE_NAME }}
+
+    secrets:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  deploy:
+    name: Deploy
+    runs-on: [self-hosted, linux, deploy]
+
+    needs: docker-build
+
+    env:
+      IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/buildinfo
+      TAG: sha-${{ github.sha }}
+
+    if: >-
+      github.event_name == 'push' &&
+      github.ref_name == github.event.repository.default_branch
+
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+      - name: Pull Docker image
+        run: docker pull "$IMAGE:$TAG"
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: Build application
-        env:
-          CGO_ENABLED: "0"
-          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
-          COMMIT: ${{ github.sha }}
+      - name: Replace running container
         run: |
-          BUILD_DATE="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          docker rm -f buildinfo || true
 
-          mkdir -p dist
-
-          go build \
-            -trimpath \
-            -ldflags="\
-              -s -w \
-              -X github.com/whicu/buildinfo/internal/buildinfo.ServiceName=${SERVICE_NAME} \
-              -X github.com/whicu/buildinfo/internal/buildinfo.Version=${VERSION} \
-              -X github.com/whicu/buildinfo/internal/buildinfo.Commit=${COMMIT} \
-              -X github.com/whicu/buildinfo/internal/buildinfo.BuildDate=${BUILD_DATE} \
-            " \
-            -o dist/buildinfo \
-            ./cmd
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: buildinfo-${{ github.sha }}
-          path: dist/buildinfo
-          if-no-files-found: error
-          retention-days: 7
+          docker run -d \
+            --name buildinfo \
+            --restart unless-stopped \
+            -p 8080:8080 \
+            "$IMAGE:$TAG"
