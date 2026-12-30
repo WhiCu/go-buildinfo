@@ -3,7 +3,7 @@ package buildinfo
 import "runtime/debug"
 
 var (
-	ServiceName = "slotify"
+	ServiceName = "buildinfo"
 	Version     = "dev"
 	Commit      = "none"
 	BuildDate   = "unknown"
