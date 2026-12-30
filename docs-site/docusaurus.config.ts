@@ -30,6 +30,7 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
+          routeBasePath: '/',
 
           editUrl:
             'https://github.com/WhiCu/go-buildinfo/tree/main/docs-site/docs/',
@@ -83,7 +84,7 @@ const config: Config = {
           items: [
             {
               label: 'Обзор проекта',
-              to: '/docs/',
+              to: '/',
             },
           ],
         },
