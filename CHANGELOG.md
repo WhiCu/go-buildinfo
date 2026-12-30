@@ -1,3 +1,9 @@
+## v0.1.2 (2026-12-31)
+
+### Fix
+
+- **buildinfo**: changed ServiceName default values
+
 ## v0.1.1 (2026-12-30)
 
 ### Fix
