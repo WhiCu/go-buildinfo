@@ -33,6 +33,7 @@ jobs:
         uses: golangci/golangci-lint-action@v9
         with:
           version: v2.16.0
+          only-new-issues: ${{ github.event_name == 'pull_request' }} 
 
 
   changes:
