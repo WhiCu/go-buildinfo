@@ -82,8 +82,8 @@ const config: Config = {
           title: 'Документация',
           items: [
             {
-              label: 'Введение',
-              to: '/docs/intro',
+              label: 'Обзор проекта',
+              to: '/docs/',
             },
           ],
         },

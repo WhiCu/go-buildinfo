@@ -25,6 +25,10 @@ jobs:
     name: Build Docusaurus
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      pages: read
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
