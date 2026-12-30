@@ -3,6 +3,8 @@ name: CI
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "0 0 * * 1"
 
 permissions:
   contents: read
@@ -176,6 +178,7 @@ jobs:
       - test
       - vuln
       - sast
+      - secrets
 
     if: >-
       github.event_name == 'push' &&
