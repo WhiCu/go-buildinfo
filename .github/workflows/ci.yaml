@@ -66,6 +66,7 @@ jobs:
               - 'go.mod'
               - 'go.sum'
               - 'Dockerfile'
+              - '.dockerignore'
 
   test:
     name: Test
@@ -73,9 +74,12 @@ jobs:
 
     needs: changes
     if: >-
-      needs.changes.outputs.code == 'true' ||
-      github.event_name == 'schedule' ||
-      github.ref_type == 'tag'
+      github.ref_name != 'master' &&
+      (
+        needs.changes.outputs.code == 'true' ||
+        github.event_name == 'schedule' ||
+        github.ref_type == 'tag'
+      )
 
     steps:
       - name: Checkout code
@@ -273,6 +277,7 @@ jobs:
       - sast
       - secrets
       - docker-build
+      - release
       - deploy
 
     if: always()
@@ -286,7 +291,7 @@ jobs:
             'SUCCESS' }}
 
       results: >-
-        ${{ format('changes={0}, lint={1}, test={2}, vuln={3}, sast={4}, secrets={5}, docker-build={6}, deploy={7}',
+        ${{ format('changes={0}, lint={1}, test={2}, vuln={3}, sast={4}, secrets={5}, docker-build={6}, release={7}, deploy={8}',
             needs.changes.result,
             needs.lint.result,
             needs.test.result,
@@ -294,6 +299,7 @@ jobs:
             needs.sast.result,
             needs.secrets.result,
             needs.docker-build.result,
+            needs.release.result,
             needs.deploy.result) }}
 
       image_name: ${{ vars.DOCKERHUB_USERNAME }}/${{ vars.SERVICE_NAME }}
