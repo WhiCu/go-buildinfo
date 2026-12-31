@@ -4,12 +4,12 @@ on:
   push:
     paths:
       - 'docs-site/**'
-      - '.github/workflows/docs.yml'
+      - '.github/workflows/docs.yaml'
 
   pull_request:
     paths:
       - 'docs-site/**'
-      - '.github/workflows/docs.yml'
+      - '.github/workflows/docs.yaml'
 
   workflow_dispatch:
 

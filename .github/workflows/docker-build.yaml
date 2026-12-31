@@ -6,7 +6,7 @@ on:
       DOCKERHUB_TOKEN:
         required: true
     inputs:
-      IMAGE_NAME:
+      image_name:
         type: string
         required: false
         default: buildinfo
@@ -31,7 +31,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ vars.DOCKERHUB_USERNAME }}/${{ inputs.IMAGE_NAME }}
+          images: ${{ vars.DOCKERHUB_USERNAME }}/${{ inputs.image_name }}
           tags: |
             type=ref,event=branch
             type=ref,event=tag
@@ -54,11 +54,11 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
-          cache-from: type=gha,scope=${{ inputs.IMAGE_NAME }}
-          cache-to: type=gha,mode=max,scope=${{ inputs.IMAGE_NAME }}
+          cache-from: type=gha,scope=${{ inputs.image_name }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.image_name }}
 
           build-args: |
-            SERVICE_NAME=${{ inputs.IMAGE_NAME }}
+            SERVICE_NAME=${{ inputs.image_name }}
             VERSION=${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
             COMMIT=${{ github.sha }}
             BUILD_DATE=${{ steps.build-meta.outputs.build_date }}

@@ -3,33 +3,32 @@ name: Deploy
 on:
   workflow_call:
     inputs:
-      IMAGE_NAME:
+      image_name:
         description: Docker image name
         type: string
         required: true
 
-      IMAGE_TAG:
+      image_tag:
         description: Docker image tag
         type: string
         required: true
 
-      DOCKERHUB_USERNAME:
+      dockerhub_username:
         description: Docker Hub username
         type: string
         required: true
 
-      HOST_PORT:
+      host_port:
         description: Host port
         type: string
         required: false
         default: "8080"
-      ENVIRONMENT:
+      environment:
         type: string
         required: true
-      BRANCH:
+      branch:
         type: string
         required: true
-    
 
 permissions:
   contents: read
@@ -38,15 +37,15 @@ jobs:
   deploy:
     name: Deploy container
 
-    if: github.ref_type == 'branch' && github.ref_name == inputs.BRANCH
+    if: github.ref_type == 'branch' && github.ref_name == inputs.branch
 
-    runs-on: [self-hosted, linux, deploy, "${{ inputs.ENVIRONMENT }}"]
+    runs-on: [self-hosted, linux, deploy, "${{ inputs.environment }}"]
 
     env:
-      IMAGE: ${{ inputs.IMAGE_NAME }}
-      TAG: ${{ inputs.IMAGE_TAG }}
-      USERNAME: ${{ inputs.DOCKERHUB_USERNAME }}
-      HOST_PORT: ${{ inputs.HOST_PORT }}
+      IMAGE: ${{ inputs.image_name }}
+      TAG: ${{ inputs.image_tag }}
+      USERNAME: ${{ inputs.dockerhub_username }}
+      HOST_PORT: ${{ inputs.host_port }}
 
     steps:
       - name: Pull Docker image

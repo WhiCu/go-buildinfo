@@ -19,7 +19,10 @@ jobs:
     runs-on: ubuntu-latest
 
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: >-
+      needs.changes.outputs.code == 'true' ||
+      github.event_name == 'schedule' ||
+      github.ref_type == 'tag'
 
     steps:
       - name: Checkout code
@@ -35,8 +38,7 @@ jobs:
         uses: golangci/golangci-lint-action@v9
         with:
           version: v2.16.0
-          only-new-issues: ${{ github.event_name == 'pull_request' }} 
-
+          only-new-issues: ${{ github.event_name == 'pull_request' }}
 
   changes:
     name: Detect changes
@@ -49,8 +51,7 @@ jobs:
 
 
     outputs:
-      code: ${{ github.ref_type == 'tag' || github.event_name == 'schedule' || steps.filter.outputs.code }}
-      infra: ${{ steps.filter.outputs.infra}}
+      code: ${{ steps.filter.outputs.code }}
 
     steps:
       - uses: actions/checkout@v7
@@ -61,21 +62,20 @@ jobs:
         with:
           filters: |
             code:
-              - '**.go'
+              - '**/*.go'
               - 'go.mod'
               - 'go.sum'
               - 'Dockerfile'
-            infra:
-              - '.github/workflows/**'
-              - 'deploy/**'
-  
-          
+
   test:
     name: Test
     runs-on: ubuntu-latest
 
     needs: changes
-    if: needs.changes.outputs.code == 'true' && github.ref_name != 'master'
+    if: >-
+      needs.changes.outputs.code == 'true' ||
+      github.event_name == 'schedule' ||
+      github.ref_type == 'tag'
 
     steps:
       - name: Checkout code
@@ -88,7 +88,7 @@ jobs:
           cache: true
 
       - name: Run tests
-        run: go test -race -coverprofile=coverage.out ./...
+        run: go test -race -shuffle=on -coverprofile=coverage.out ./...
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v5
@@ -102,7 +102,10 @@ jobs:
     runs-on: ubuntu-latest
 
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: >-
+      needs.changes.outputs.code == 'true' ||
+      github.event_name == 'schedule' ||
+      github.ref_type == 'tag'
 
     steps:
       - name: Checkout code
@@ -139,8 +142,7 @@ jobs:
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    
-  
+
   sast:
     name: SAST (CodeQL)
     runs-on: ubuntu-latest
@@ -173,6 +175,7 @@ jobs:
     name: Docker image
 
     needs:
+      - changes
       - lint
       - test
       - vuln
@@ -182,14 +185,20 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       (
+        needs.changes.outputs.code == 'true' ||
+        github.ref_type == 'tag'
+      ) &&
+      (
         github.ref_name == github.event.repository.default_branch ||
+        github.ref_name == 'develop' ||
+        github.ref_name == 'staging' ||
         (github.ref_type == 'tag' && startsWith(github.ref_name, 'v'))
-      ) && github.event_name != 'schedule'
+      )
 
     uses: ./.github/workflows/docker-build.yaml
 
     with:
-      IMAGE_NAME: ${{ vars.SERVICE_NAME }}
+      image_name: ${{ vars.SERVICE_NAME }}
 
     secrets:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -222,7 +231,14 @@ jobs:
 
     needs: docker-build
 
-    if: github.event_name == 'push' && vars.ENABLE_DEPLOY == 'true' && github.ref_name == github.event.repository.default_branch
+    if: >-
+      github.event_name == 'push' &&
+      vars.ENABLE_DEPLOY == 'true' &&
+      (
+        github.ref_name == github.event.repository.default_branch ||
+        github.ref_name == 'develop' ||
+        github.ref_name == 'staging'
+      )
 
     strategy:
       fail-fast: false
@@ -240,21 +256,22 @@ jobs:
     uses: ./.github/workflows/deploy.yaml
 
     with:
-      ENVIRONMENT: ${{ matrix.environment }}
-      BRANCH: ${{ matrix.branch }}
-      
-      IMAGE_NAME: ${{ vars.SERVICE_NAME }}
-      IMAGE_TAG: ${{ format('sha-{0}', github.sha) }}
-      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+      environment: ${{ matrix.environment }}
+      branch: ${{ matrix.branch }}
+      image_name: ${{ vars.SERVICE_NAME }}
+      image_tag: ${{ format('sha-{0}', github.sha) }}
+      dockerhub_username: ${{ vars.DOCKERHUB_USERNAME }}
 
-  
   notify:
     name: Notify
 
     needs:
+      - changes
       - lint
       - test
       - vuln
+      - sast
+      - secrets
       - docker-build
       - deploy
 
@@ -269,10 +286,13 @@ jobs:
             'SUCCESS' }}
 
       results: >-
-        ${{ format('lint={0}, test={1}, vuln={2}, docker-build={3}, deploy={4}',
+        ${{ format('changes={0}, lint={1}, test={2}, vuln={3}, sast={4}, secrets={5}, docker-build={6}, deploy={7}',
+            needs.changes.result,
             needs.lint.result,
             needs.test.result,
             needs.vuln.result,
+            needs.sast.result,
+            needs.secrets.result,
             needs.docker-build.result,
             needs.deploy.result) }}
 
