@@ -7,17 +7,21 @@ sidebar_position: 6
 
 Автоматизация находится в `.github/workflows/`. Основной workflow `ci.yaml` запускается при push, pull request и по расписанию каждый понедельник в `00:00 UTC`. Параллельно он ограничивает повторные запуски для одной ветки и отменяет устаревший прогон.
 
+Пайплайн выполняется на `ubuntu-latest`. Файлы `docker-build.yaml`, `deploy.yaml` и `notify.yaml` объявлены как reusable workflows через `workflow_call` — это механизм повторного использования GitHub Actions вместо GitLab `include`/`extends`. Порядок jobs задаётся через `needs`, а окружения деплоя — через `strategy.matrix`. Используются GitHub contexts (`github.*`), repository variables (`vars.*`) и secrets (`secrets.*`).
+
 ## Проверки
 
 Сначала задача `changes` определяет, затронуты ли Go-файлы, `go.mod`, `go.sum` или `Dockerfile`. При изменениях этих файлов запускаются:
 
-- `lint` — `golangci-lint`;
+- `lint` — `golangci-lint`, настроенный в `.golangci.yml`;
 - `test` — `go test -race -shuffle=on -coverprofile=coverage.out ./...`;
 - `vuln` — `govulncheck ./...`;
 - `sast` — анализ Go-кода через CodeQL;
 - `secrets` — поиск секретов Gitleaks.
 
-По расписанию и при push тега проверки кода запускаются независимо от результата фильтра изменений. Результаты покрытия загружаются в Codecov. В workflow также есть финальная задача уведомлений в Telegram и summary запуска в GitHub Actions.
+Тесты запускаются на каждом push и pull request во всех ветках, кроме `master`; плановый запуск выполняется и на `master`. Для pull request `golangci-lint-action` публикует новые замечания как annotations в GitHub Checks, а покрытие загружается в Codecov. По расписанию и при push тега проверки кода запускаются независимо от результата фильтра изменений.
+
+Образ приложения — сборочный артефакт: reusable workflow публикует его в Docker Hub с тегом `sha-<полный SHA>`, а deploy получает этот тег и скачивает тот же образ. Сборка документации использует `upload-pages-artifact`, а deploy job публикует переданный Pages artifact. Финальная задача `notify` отправляет статус и результаты jobs в Telegram в Markdown и записывает summary в GitHub Actions.
 
 Отдельный `docs.yaml` устанавливает Node.js 22, выполняет `npm ci` и `npm run build` в `docs-site/` при изменениях сайта или самого workflow, для pull request и ручного запуска. Успешная сборка публикуется в GitHub Pages при push в default branch; pull request только проверяет сборку.
 
