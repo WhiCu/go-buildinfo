@@ -14,12 +14,12 @@ import (
 )
 
 const (
-	ExitOK          = 0
-	ExitGeneral     = 1
-	ExitNoInput     = 66
-	ExitUnavailable = 69
-	ExitSoftware    = 70
-	ExitConfig      = 78
+	ExitOK          = 0  // Successful termination
+	ExitGeneral     = 1  // General errors
+	ExitNoInput     = 66 // No input data was provided
+	ExitUnavailable = 69 // Service unavailable
+	ExitSoftware    = 70 // Internal software error
+	ExitConfig      = 78 // Configuration error
 )
 
 func main() {
